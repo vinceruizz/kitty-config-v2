@@ -88,8 +88,9 @@ deploy_files() {
     case "$deploy_real/" in "$deploy_source/"*)
         [ "$deploy_real" = "$deploy_source" ] || fail 'Destination cannot be inside the source config.' ;;
     esac
+    deploy_nested=0
     case "$deploy_source/" in "$deploy_real/"*)
-        [ "$deploy_real" = "$deploy_source" ] || fail 'Destination cannot contain the source config.' ;;
+        if [ "$deploy_real" != "$deploy_source" ]; then deploy_nested=1; fi ;;
     esac
     backup="$deploy_target.backup-$(date +%Y%m%d-%H%M%S)-$$"
     if [ "$deploy_real" = "$deploy_source" ]; then
@@ -102,6 +103,27 @@ deploy_files() {
         [ -e "$deploy_source/$deploy_entry" ] || fail "Missing source file: $deploy_entry"
         cp -R "$deploy_source/$deploy_entry" "$stage/"
     done
+    # Keep the user's saved selection when upgrading this two-theme config.
+    if [ -f "$deploy_target/active-theme.conf" ] && [ -f "$stage/active-theme.conf" ]; then
+        cp "$deploy_target/active-theme.conf" "$stage/active-theme.conf"
+    fi
+    if [ "$deploy_nested" = 1 ]; then
+        # A checkout inside ~/.config/kitty must not be moved with its parent.
+        # Back up and overlay only the explicitly deployed entries.
+        mkdir -p "$backup"
+        for deploy_entry do
+            if [ -e "$deploy_target/$deploy_entry" ]; then
+                cp -RP "$deploy_target/$deploy_entry" "$backup/"
+            fi
+        done
+        for deploy_entry do
+            # Do not follow existing symlinks into unrelated locations.
+            [ ! -L "$deploy_target/$deploy_entry" ] || fail "Destination entry is a symlink: $deploy_entry"
+        done
+        cp -R "$stage/." "$deploy_target/"
+        note "Updated config without moving nested checkout. Backup: $backup"
+        return
+    fi
     if [ -e "$deploy_target" ] || [ -L "$deploy_target" ]; then
         mv "$deploy_target" "$backup"
         note "Previous config: $backup"

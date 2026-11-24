@@ -1,7 +1,13 @@
 # Midnight Glass for Kitty
 
-A dark, glassy terminal with soft colors, magenta tab labels, a clear active-tab
-background, and JetBrainsMono Nerd Font. Works on **macOS and Linux**.
+Two switchable appearances: **Kitty defaults** and **Midnight Glass**, with soft
+colors, navy glass, and magenta tab labels. Works on **macOS and Linux**.
+
+Press **Ctrl+Shift+F8** to switch instantly and save your choice for future
+sessions. Fresh installs start with Kitty defaults. Both appearances use the
+default font, 11-point size, padding, and tab margins; the tab bar appears with
+two or more tabs. Midnight Glass uses **0.75 opacity on macOS** and **0.25 on
+Linux**, with blur at 30 where supported. The default theme stays opaque.
 
 ## Install
 
@@ -18,7 +24,7 @@ Copy this entire block into your terminal—you can run it from any folder:
 )
 ```
 
-This installs Kitty, the font, and the config. **Your existing Kitty config is
+This installs Kitty, an optional Nerd Font, and the config. The default font remains in use. **Your existing Kitty config is
 backed up automatically.** The installer prints the backup's location. It uses
 your Linux package manager or Homebrew and asks for administrator access only
 when needed. **Do not put sudo in front of the whole block.**
@@ -35,8 +41,7 @@ Already have Kitty and the font? This block installs only the config:
 )
 ```
 
-Config files go to `~/.config/kitty`, or your XDG config location. Close and reopen
-Kitty to apply everything. You can also press **Ctrl+Shift+F5** to reload colors
+Config files go to `~/.config/kitty`, or your XDG config location. Restart Kitty once to enable live opacity changes. You can also press **Ctrl+Shift+F5** to reload colors
 and settings in an existing window.
 
 ## Optional: matching zsh prompt
@@ -54,25 +59,69 @@ unchanged. Open a new terminal to see it. Bash and fish users can skip this step
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+Shift+T | New tab |
-| Ctrl+Shift+W | Close tab |
-| Ctrl+Shift+Left / Right | Previous / next tab |
+| Ctrl+Shift+F8 | Toggle default / Midnight Glass and save the choice |
 | Ctrl+Shift+F5 | Reload settings |
-| Ctrl+Shift+F6 | Reset the window title to Kitty Terminal |
+
+Other shortcuts follow Kitty's defaults. The legacy fixed-title startup files
+remain in the repository for reference but are not loaded or installed.
+
+## Install from a checkout inside the Kitty folder
+
+```sh
+sh ~/.config/kitty/kitty-config-v2/install.sh --config-only
+```
+
+The installer copies the configuration into the parent Kitty folder without
+moving the checkout. Existing deployed files are backed up, and the saved theme
+selection is preserved. The installed config is self-contained: it does not
+include files from the checkout. To update it after editing the repository,
+rerun the installer and press Ctrl+Shift+F5.
+
+## Matching KDE title bars (optional)
+
+On KDE Plasma 6, install the Kitty-only window rule and palettes:
+
+```sh
+sh ~/.config/kitty/scripts/setup-kde-titlebars.sh
+```
+
+Alternatively add `--kde-titlebars` to the installer. This requires
+`kwriteconfig6`, `kreadconfig6`, and `qdbus6`. Existing rules and palettes are
+backed up before setup. The shortcut then switches title bars between opaque
+black and navy at approximately 25% opacity. Darkly supports the palette's alpha;
+other decorations may render it differently. Title bar changes affect all Kitty
+windows; terminal appearance reloads in the invoking Kitty instance.
+
+The setup reuses the `KittyBlackTitlebar` rule. Other applications retain their
+existing settings. On other desktops, Kitty uses a background-matching title
+bar where the desktop supports client-side title bar colors. On macOS, the
+native title bar uses the terminal background color; its transparency is
+controlled by macOS.
 
 ## Make it yours
 
 | File | What to change |
 | --- | --- |
-| `current-theme.conf` | Colors and active/inactive tab backgrounds |
-| `kitty.conf` | Font, font size, opacity, blur, padding and shortcuts |
+| `current-theme.conf` | Midnight Glass palette |
+| `themes/midnight-glass.conf` | Glass appearance and tab styling |
+| `themes/midnight-opacity.py` | Platform-specific opacity |
+| `themes/*.colors` | KDE title bar palettes; rerun KDE setup after editing |
+| `kitty.conf` | Shared settings and shortcuts |
+| `active-theme.conf` | Saved selection, maintained by the shortcut |
 | `midnight-glass.zsh` | Optional zsh prompt colors |
 
-Opacity stays at **0.75** and blur at **30**. On Linux, transparency and blur
-depend on your compositor; this installer does not change desktop settings.
-Neovim has its own theme, so Kitty color changes will not replace Neovim's colors.
+Transparency and blur on Linux depend on your compositor. Neovim has its own
+theme, so Kitty color changes do not replace Neovim's colors.
 
 ## Preview or restore
+
+To check configuration parsing, both switch directions, platform opacity, and
+fresh/nested installation without changing your live settings, run from the
+repository directory:
+
+```sh
+kitty +runpy 'import runpy; runpy.run_path("scripts/check-config.py", run_name="__main__")'
+```
 
 To preview the installer's actions without changing anything:
 

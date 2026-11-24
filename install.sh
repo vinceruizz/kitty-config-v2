@@ -4,7 +4,7 @@ set -eu
 app=kitty
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 . "$source_dir/scripts/install-common.sh"
-install_deps=0; font=0; shell_integration=0; dry_run=0
+install_deps=0; font=0; shell_integration=0; dry_run=0; kde_titlebars=0
 target="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
 usage() {
     cat <<'HELP'
@@ -13,6 +13,7 @@ Usage: sh install.sh [options]
   --install-deps           Install Kitty with Homebrew/system package manager
   --font                   Install JetBrainsMono Nerd Font for this user
   --shell-integration      Add the supplied prompt colors to your .zshrc
+  --kde-titlebars           Install matching Kitty-only KDE title bar palettes/rule
   --config-only            Copy/backup config only (the default)
   --dry-run                Print the plan without writing or downloading anything
   --help                   Show this help
@@ -26,6 +27,7 @@ while [ "$#" -gt 0 ]; do
         --install-deps) install_deps=1 ;;
         --font) font=1 ;;
         --shell-integration) shell_integration=1 ;;
+        --kde-titlebars) kde_titlebars=1 ;;
         --config-only) install_deps=0; font=0; shell_integration=0 ;;
         --dry-run) dry_run=1 ;;
         --help|-h) usage; exit 0 ;;
@@ -40,7 +42,8 @@ if [ "$dry_run" = 1 ]; then
     exit 0
 fi
 if [ "$install_deps" = 1 ]; then install_packages; fi
-deploy_files "$source_dir" "$target" kitty.conf current-theme.conf startup.session fixed_window_title.py midnight-glass.zsh install.sh scripts README.md
+deploy_files "$source_dir" "$target" kitty.conf current-theme.conf active-theme.conf toggle_theme.py themes midnight-glass.zsh install.sh scripts README.md
+if [ "$kde_titlebars" = 1 ]; then sh "$target/scripts/setup-kde-titlebars.sh"; fi
 if [ "$font" = 1 ]; then install_font; fi
 if [ "$shell_integration" = 1 ]; then
     zshrc="${ZDOTDIR:-$HOME}/.zshrc"
@@ -63,7 +66,7 @@ elif [ -x "$HOME/.local/kitty.app/bin/kitty" ]; then kitty_command="$HOME/.local
 fi
 if [ -n "$kitty_command" ]; then
     KITTY_INSTALL_CONFIG="$target/kitty.conf" "$kitty_command" +runpy \
-        'import os; from kitty.config import load_config; errors = []; load_config(os.environ["KITTY_INSTALL_CONFIG"], accumulate_bad_lines=errors); assert not errors, errors; print("Kitty configuration valid")'
+        'import os; from kitty.config import load_config; errors = []; load_config(os.environ["KITTY_INSTALL_CONFIG"], accumulate_bad_lines=errors); print(errors if errors else "Kitty configuration valid"); raise SystemExit(bool(errors))'
 else
     note 'Config installed. Install Kitty before launching: https://sw.kovidgoyal.net/kitty/binary/'
 fi
