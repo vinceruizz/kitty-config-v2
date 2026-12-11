@@ -1,5 +1,6 @@
 """Run with: kitty +runpy 'import runpy; runpy.run_path("scripts/check-config.py", run_name="__main__")'"""
 import os
+import configparser
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,12 +12,30 @@ from unittest.mock import patch
 from kittens.runner import import_kitten_main_module
 from kitty.config import load_config
 from kitty.options.types import defaults
+from kitty.session import parse_session
 
 SOURCE = Path(__file__).resolve().parents[1]
 
 class ConfigurationTests(unittest.TestCase):
-    def test_platform_opacity_and_default_sizing(self):
-        for platform, opacity in (("linux", 0.25), ("darwin", 0.75)):
+    def test_native_title_and_shared_settings(self):
+        errors = []
+        opts = load_config(str(SOURCE / "kitty.conf"), accumulate_bad_lines=errors)
+        self.assertEqual(errors, [])
+        self.assertEqual(opts.shell, "bash")
+        self.assertIn("no-title", opts.shell_integration)
+        self.assertTrue(opts.dynamic_background_opacity)
+        sessions = list(parse_session((SOURCE / "startup.session").read_text(), opts))
+        self.assertEqual(sessions[0].os_window_title, "Kitty Terminal")
+
+    def test_kde_titlebar_opacity_matches_terminal(self):
+        opts = load_config(str(SOURCE / "themes/midnight-glass.conf"))
+        palette = configparser.ConfigParser()
+        palette.read(SOURCE / "themes/KittyMidnightGlass.colors")
+        for key in ("activeBackground", "inactiveBackground"):
+            self.assertAlmostEqual(int(palette["WM"][key].split(",")[-1]) / 255, opts.background_opacity, places=2)
+
+    def test_opacity_and_default_sizing(self):
+        for platform, opacity in (("linux", 0.75), ("darwin", 0.75)):
             with patch("sys.platform", platform):
                 errors = []
                 opts = load_config(str(SOURCE / "themes/midnight-glass.conf"), accumulate_bad_lines=errors)
@@ -35,7 +54,7 @@ class ConfigurationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             target = Path(temporary) / "kitty"
             source = target / "kitty-config-v2"
-            shutil.copytree(SOURCE, source, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+            shutil.copytree(SOURCE, source, ignore=shutil.ignore_patterns(".git", ".backups", ".aws", ".codex", ".agents", "__pycache__"))
             (source / "checkout-marker").write_text("keep")
             (target / "active-theme.conf").write_text("include themes/midnight-glass.conf\n")
             (target / "unrelated.conf").write_text("keep")
@@ -67,7 +86,7 @@ class ConfigurationTests(unittest.TestCase):
         with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": ""}):
             handler([], None, 0, boss)
             self.assertIn("midnight-glass", (target / "active-theme.conf").read_text())
-            self.assertEqual(boss.options.background_opacity, 0.25 if sys.platform.startswith("linux") else 0.75)
+            self.assertEqual(boss.options.background_opacity, 0.75)
             handler([], None, 0, boss)
             self.assertIn("themes/default.conf", (target / "active-theme.conf").read_text())
             self.assertEqual(boss.options.background_opacity, 1.0)

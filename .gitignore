@@ -2,3 +2,8 @@
 __pycache__/
 *.pyc
 .active-theme-*
+.backups/
+*.backup-*
+.agents/
+.aws/
+.codex/

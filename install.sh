@@ -42,7 +42,7 @@ if [ "$dry_run" = 1 ]; then
     exit 0
 fi
 if [ "$install_deps" = 1 ]; then install_packages; fi
-deploy_files "$source_dir" "$target" kitty.conf current-theme.conf active-theme.conf toggle_theme.py themes midnight-glass.zsh install.sh scripts README.md
+deploy_files "$source_dir" "$target" kitty.conf current-theme.conf active-theme.conf startup.session toggle_theme.py themes midnight-glass.zsh install.sh scripts README.md
 if [ "$kde_titlebars" = 1 ]; then sh "$target/scripts/setup-kde-titlebars.sh"; fi
 if [ "$font" = 1 ]; then install_font; fi
 if [ "$shell_integration" = 1 ]; then
